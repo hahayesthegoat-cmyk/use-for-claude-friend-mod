@@ -1,6 +1,6 @@
 # Friend Popup (Geode 5.9.0 / GD 2.2081)
 
-Click anywhere, your friend pops up.
+Hold Up or Right arrow and your friend covers the screen.
 
 To swap the picture, replace `resources/friend.png` (keep the file name).
 

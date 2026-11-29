@@ -1,51 +1,46 @@
 #include <Geode/Geode.hpp>
-#include <Geode/modify/CCTouchDispatcher.hpp>
+#include <Geode/modify/CCKeyboardDispatcher.hpp>
 #include <Geode/ui/OverlayManager.hpp>
 
 using namespace geode::prelude;
 
-// Spawns your friend at `pos`, bounces him in, then fades him out.
-static void popFriend(CCPoint const& pos) {
-    auto mod = Mod::get();
-    if (!mod->getSettingValue<bool>("enabled")) return;
-    if (!mod->getSettingValue<bool>("in-levels") && PlayLayer::get()) return;
+static bool s_upHeld = false;
+static bool s_rightHeld = false;
+static CCSprite* s_face = nullptr;
 
-    auto spr = CCSprite::create("friend.png"_spr);
-    if (!spr) return;
+// Shows your friend's face over the whole screen while Up or Right is held.
+static void updateFace() {
+    bool show = (s_upHeld || s_rightHeld) && Mod::get()->getSettingValue<bool>("enabled");
 
-    auto winSize = CCDirector::get()->getWinSize();
-    float sizeFrac = static_cast<float>(mod->getSettingValue<double>("size"));
-    float duration = static_cast<float>(mod->getSettingValue<double>("duration"));
-    float targetScale = (winSize.height * sizeFrac) / spr->getContentSize().height;
+    if (!s_face) {
+        if (!show) return;
+        s_face = CCSprite::create("friend.png"_spr);
+        if (!s_face) return;
+        s_face->retain();
+        s_face->setAnchorPoint({0.f, 0.f});
+        OverlayManager::get()->addChild(s_face, 1000);
+    }
 
-    spr->setPosition(pos);
-    spr->setScale(0.f);
-    spr->setRotation(static_cast<float>(rand() % 31 - 15)); // random tilt, -15..15 degrees
-
-    spr->runAction(CCSequence::create(
-        CCEaseBackOut::create(CCScaleTo::create(0.15f, targetScale)),
-        CCDelayTime::create(duration),
-        CCSpawn::create(
-            CCFadeOut::create(0.2f),
-            CCScaleTo::create(0.2f, targetScale * 1.15f),
-            nullptr
-        ),
-        CCRemoveSelf::create(),
-        nullptr
-    ));
-
-    // The overlay sits above every scene, so popups survive scene changes
-    // and always draw on top.
-    OverlayManager::get()->addChild(spr, 1000);
+    if (show) {
+        // Stretch to fill the screen (recomputed each time in case the window was resized)
+        auto winSize = CCDirector::get()->getWinSize();
+        auto size = s_face->getContentSize();
+        s_face->setScaleX(winSize.width / size.width);
+        s_face->setScaleY(winSize.height / size.height);
+        s_face->setPosition({0.f, 0.f});
+    }
+    s_face->setVisible(show);
 }
 
-class $modify(FriendTouchDispatcher, CCTouchDispatcher) {
-    void touches(CCSet* touches, CCEvent* event, unsigned int type) {
-        CCTouchDispatcher::touches(touches, event, type);
-
-        if (type != CCTOUCHBEGAN || !touches) return;
-        if (auto touch = static_cast<CCTouch*>(touches->anyObject())) {
-            popFriend(touch->getLocation());
+class $modify(FriendKeyboardDispatcher, CCKeyboardDispatcher) {
+    bool dispatchKeyboardMSG(enumKeyCodes key, bool isKeyDown, bool isKeyRepeat, double timestamp) {
+        if (key == KEY_Up) {
+            s_upHeld = isKeyDown;
+            updateFace();
+        } else if (key == KEY_Right) {
+            s_rightHeld = isKeyDown;
+            updateFace();
         }
+        return CCKeyboardDispatcher::dispatchKeyboardMSG(key, isKeyDown, isKeyRepeat, timestamp);
     }
 };
