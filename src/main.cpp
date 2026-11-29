@@ -1,6 +1,5 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/CCKeyboardDispatcher.hpp>
-#include <Geode/ui/OverlayManager.hpp>
 
 using namespace geode::prelude;
 
@@ -16,12 +15,22 @@ static void updateFace() {
         if (!show) return;
         s_face = CCSprite::create("friend.png"_spr);
         if (!s_face) return;
-        s_face->retain();
+        s_face->retain(); // keep it alive across scene changes
         s_face->setAnchorPoint({0.f, 0.f});
-        OverlayManager::get()->addChild(s_face, 1000);
     }
 
     if (show) {
+        // Put him directly in whatever scene is running (menu, level, editor...),
+        // on top of everything else in it.
+        auto scene = CCDirector::get()->getRunningScene();
+        if (!scene) return;
+        if (s_face->getParent() != scene) {
+            s_face->removeFromParentAndCleanup(false);
+            scene->addChild(s_face, 999999);
+        } else {
+            scene->reorderChild(s_face, 999999);
+        }
+
         // Stretch to fill the screen (recomputed each time in case the window was resized)
         auto winSize = CCDirector::get()->getWinSize();
         auto size = s_face->getContentSize();
