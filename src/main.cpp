@@ -1,5 +1,10 @@
 #include <Geode/Geode.hpp>
+#include <Geode/modify/CCScheduler.hpp>
 #include <Geode/modify/CCKeyboardDispatcher.hpp>
+
+#ifdef GEODE_IS_WINDOWS
+#include <Windows.h>
+#endif
 
 using namespace geode::prelude;
 
@@ -27,11 +32,9 @@ static void updateFace() {
         if (s_face->getParent() != scene) {
             s_face->removeFromParentAndCleanup(false);
             scene->addChild(s_face, 999999);
-        } else {
-            scene->reorderChild(s_face, 999999);
         }
 
-        // Stretch to fill the screen (recomputed each time in case the window was resized)
+        // Stretch to fill the screen
         auto winSize = CCDirector::get()->getWinSize();
         auto size = s_face->getContentSize();
         s_face->setScaleX(winSize.width / size.width);
@@ -41,6 +44,31 @@ static void updateFace() {
     s_face->setVisible(show);
 }
 
+#ifdef GEODE_IS_WINDOWS
+
+// On Windows, read the arrow keys straight from the OS every frame.
+// This works even if GD or another mod (e.g. Click Between Frames)
+// swallows the key presses during gameplay.
+static bool gameWindowFocused() {
+    DWORD pid = 0;
+    GetWindowThreadProcessId(GetForegroundWindow(), &pid);
+    return pid == GetCurrentProcessId();
+}
+
+class $modify(FriendScheduler, CCScheduler) {
+    void update(float dt) {
+        CCScheduler::update(dt);
+
+        bool focused = gameWindowFocused();
+        s_upHeld = focused && (GetAsyncKeyState(VK_UP) & 0x8000);
+        s_rightHeld = focused && (GetAsyncKeyState(VK_RIGHT) & 0x8000);
+        updateFace();
+    }
+};
+
+#else
+
+// Other platforms: listen to GD's keyboard events.
 class $modify(FriendKeyboardDispatcher, CCKeyboardDispatcher) {
     bool dispatchKeyboardMSG(enumKeyCodes key, bool isKeyDown, bool isKeyRepeat, double timestamp) {
         if (key == KEY_Up) {
@@ -53,3 +81,5 @@ class $modify(FriendKeyboardDispatcher, CCKeyboardDispatcher) {
         return CCKeyboardDispatcher::dispatchKeyboardMSG(key, isKeyDown, isKeyRepeat, timestamp);
     }
 };
+
+#endif
