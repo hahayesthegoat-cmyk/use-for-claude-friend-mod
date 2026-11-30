@@ -31,12 +31,8 @@ jobs:
       - name: Build the mod
         uses: geode-sdk/build-geode-mod@main
         with:
-          # Uses the Geode version from mod.json (5.9.0 = GD 2.2081)
+          # Uses the Geode version from mod.json (6.1.0 = GD 2.2091)
           sdk: given
-          # Bindings pinned to a commit from the Geode v5 / 2.2081 era
-          bindings-ref: 7f6c2a75742856de88dad354e576dcff8a28e881
-          # Build codegen from that same bindings commit instead of downloading the newest one
-          configure-args: -DSKIP_BUILDING_CODEGEN=OFF
           combine: true
           target: ${{ matrix.config.target }}
 

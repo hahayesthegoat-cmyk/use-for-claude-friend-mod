@@ -1,4 +1,4 @@
-# Friend Popup (Geode 5.9.0 / GD 2.2081)
+# Friend Popup (Geode 6.1.0 / GD 2.2091)
 
 Hold Up or Right arrow and your friend covers the screen.
 
@@ -15,7 +15,7 @@ To swap the picture, replace `resources/friend.png` (keep the file name).
 Needs Visual Studio 2022 (C++ workload), CMake, and the Geode CLI.
 ```
 geode sdk install
-geode sdk update v5.9.0
+geode sdk update v6.1.0
 geode sdk install-binaries
 geode build
 ```
